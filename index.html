@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ders Sistemi Web 3.0</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+</head>
+<body>
+
+    <header>
+        <div class="header-container">
+            <h1>Ders Sistemi dApp</h1>
+            <button id="connectButton">Cüzdanı Bağla</button>
+        </div>
+        <p id="walletAddress" class="wallet-status">Cüzdan bağlı değil. Lütfen Sepolia ağında bağlanın.</p>
+    </header>
+
+    <main class="main-container">
+        
+        <section class="panel-section admin-panel">
+            <h2>1. Yönetici Paneli (Sadece Owner)</h2>
+            <p class="section-desc">Sadece kontratı dağıtan adres öğrenci notu girişi yapabilir.</p>
+            
+            <div class="form-group">
+                <label for="studentNameInput">Öğrenci Adı:</label>
+                <input type="text" id="studentNameInput" placeholder="Örn: Ahmet Yılmaz">
+            </div>
+            
+            <div class="form-group">
+                <label for="studentGradeInput">Öğrenci Notu (0 - 100):</label>
+                <input type="number" id="studentGradeInput" min="0" max="100" placeholder="Örn: 85">
+            </div>
+            
+            <button id="submitGradeButton" class="btn-primary">Notu Kontrata Kaydet</button>
+        </section>
+
+        <section class="panel-section public-panel">
+            <h2>2. Öğrenci & Kullanıcı Paneli</h2>
+            <p class="section-desc">Herkes not sorgulayabilir, yorum bırakabilir ve geçmiş yorumları görebilir.</p>
+
+            <div class="sub-block">
+                <h3>Not Sorgula</h3>
+                <div class="search-box">
+                    <input type="text" id="searchNameInput" placeholder="Sorgulanacak Öğrenci Adı">
+                    <button id="searchGradeButton" class="btn-secondary">Sorgula</button>
+                </div>
+                <div id="searchResult" class="result-box">Sonuç: --</div>
+            </div>
+
+            <hr class="divider">
+
+            <div class="sub-block">
+                <h3>Ders Hakkında Yorum Yap</h3>
+                <div class="form-group">
+                    <textarea id="commentTextInput" rows="3" placeholder="Derse dair görüşlerinizi yazın..."></textarea>
+                </div>
+                <button id="submitCommentButton" class="btn-primary">Yorumu Gönder</button>
+            </div>
+
+            <hr class="divider">
+
+            <div class="sub-block">
+                <h3>Tüm Yorumlar</h3>
+                <button id="refreshCommentsButton" class="btn-secondary">Yorumları Yenile</button>
+                <div id="commentsList" class="comments-list">
+                    <p class="no-comment">Henüz yorum yüklenmedi.</p>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <script>
+        // Kontrat Bilgileri
+        const contractAddress = "0x8CF32CfC42c695fcafE7496fbCeE098A99e6e723";
+        const contractABI = [
+            {"inputs":[{"internalType":"string","name":"_ogrenciAdi","type":"string"},{"internalType":"uint8","name":"_not","type":"uint8"}],"name":"notGir","outputs":[],"stateMutability":"nonpayable","type":"function"},
+            {"inputs":[],"stateMutability":"nonpayable","type":"constructor"},
+            {"inputs":[{"internalType":"string","name":"_yorumMetni","type":"string"}],"name":"yorumYap","outputs":[],"stateMutability":"nonpayable","type":"function"},
+            {"inputs":[{"internalType":"string","name":"_ogrenciAdi","type":"string"}],"name":"notSorgula","outputs":[{"internalType":"uint8","name":"","type":"uint8"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"owner","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"tumYorumlariGetir","outputs":[{"components":[{"internalType":"address","name":"yorumcu","type":"address"},{"internalType":"string","name":"metin","type":"string"},{"internalType":"uint256","name":"zaman","type":"uint256"}],"internalType":"struct DersSistemi.Yorum[]","name":"","type":"tuple[]"}],"stateMutability":"view","type":"function"},
+            {"inputs":[{"internalType":"uint256","name":"","type":"uint256"}],"name":"yorumlar","outputs":[{"internalType":"address","name":"yorumcu","type":"address"},{"internalType":"string","name":"metin","type":"string"},{"internalType":"uint256","name":"zaman","type":"uint256"}],"stateMutability":"view","type":"function"}
+        ];
+
+        let provider;
+        let signer;
+        let contract;
+
+        // DOM Elemanları
+        const connectButton = document.getElementById("connectButton");
+        const walletAddressTxt = document.getElementById("walletAddress");
+        const studentNameInput = document.getElementById("studentNameInput");
+        const studentGradeInput = document.getElementById("studentGradeInput");
+        const submitGradeButton = document.getElementById("submitGradeButton");
+        const searchNameInput = document.getElementById("searchNameInput");
+        const searchGradeButton = document.getElementById("searchGradeButton");
+        const searchResult = document.getElementById("searchResult");
+        const commentTextInput = document.getElementById("commentTextInput");
+        const submitCommentButton = document.getElementById("submitCommentButton");
+        const refreshCommentsButton = document.getElementById("refreshCommentsButton");
+        const commentsList = document.getElementById("commentsList");
+
+        // Cüzdan Bağlama Fonksiyonu
+        async function connectWallet() {
+            if (typeof window.ethereum !== "undefined") {
+                try {
+                    // Ethers v6 tarayıcı sağlayıcısı oluşturma
+                    provider = new ethers.BrowserProvider(window.ethereum);
+                    // Kullanıcıdan hesap erişim izni isteme
+                    await provider.send("eth_requestAccounts", []);
+                    signer = await provider.getSigner();
+                    
+                    const address = await signer.getAddress();
+                    walletAddressTxt.innerText = `Bağlı Hesap: ${address}`;
+                    connectButton.innerText = "Cüzdan Bağlandı";
+                    connectButton.disabled = true;
+
+                    // Kontrat Nesnesini Başlatma (Okuma ve Yazma Yetkili)
+                    contract = new ethers.Contract(contractAddress, contractABI, signer);
+                    
+                    // İlk açılışta yorumları otomatik getir
+                    loadComments();
+                } catch (error) {
+                    console.error("Cüzdan bağlantı hatası:", error);
+                    alert("Bağlantı reddedildi veya bir hata oluştu.");
+                }
+            } else {
+                alert("MetaMask yüklü değil! Lütfen bir Web3 cüzdanı kurun.");
+            }
+        }
+
+        // 1. Not Girme (Sadece Owner)
+        async function enterGrade() {
+            if (!contract) return alert("Lütfen önce cüzdanınızı bağlayın!");
+            const name = studentNameInput.value.trim();
+            const grade = parseInt(studentGradeInput.value);
+
+            if (!name || isNaN(grade)) {
+                return alert("Lütfen geçerli bir öğrenci adı ve notu girin.");
+            }
+
+            try {
+                submitGradeButton.innerText = "İşlem Gönderiliyor...";
+                submitGradeButton.disabled = true;
+
+                const tx = await contract.notGir(name, grade);
+                await tx.wait(); // Blok onayını bekle
+
+                alert(`Başarılı! ${name} isimli öğrenciye ${grade} notu tanımlandı.`);
+                studentNameInput.value = "";
+                studentGradeInput.value = "";
+            } catch (error) {
+                console.error(error);
+                alert("İşlem başarısız! Sadece kontrat sahibi not ekleyebilir veya girdi parametreleri hatalıdır.");
+            } finally {
+                submitGradeButton.innerText = "Notu Kontrata Kaydet";
+                submitGradeButton.disabled = false;
+            }
+        }
+
+        // 2. Not Sorgulama (Herkese Açık)
+        async function queryGrade() {
+            if (!contract) return alert("Lütfen önce cüzdanınızı bağlayın!");
+            const name = searchNameInput.value.trim();
+
+            if (!name) return alert("Lütfen sorgulanacak öğrenci adını girin.");
+
+            try {
+                searchResult.innerText = "Sorgulanıyor...";
+                const grade = await contract.notSorgula(name);
+                searchResult.innerText = `Sonuç: ${name} -> Not: ${grade}`;
+            } catch (error) {
+                console.error(error);
+                searchResult.innerText = "Hata oluştu veya not bulunamadı.";
+            }
+        }
+
+        // 3. Yorum Yapma (Herkese Açık)
+        async function postComment() {
+            if (!contract) return alert("Lütfen önce cüzdanınızı bağlayın!");
+            const commentText = commentTextInput.value.trim();
+
+            if (!commentText) return alert("Yorum metni boş bırakılamaz.");
+
+            try {
+                submitCommentButton.innerText = "Yorum Gönderiliyor...";
+                submitCommentButton.disabled = true;
+
+                const tx = await contract.yorumYap(commentText);
+                await tx.wait();
+
+                alert("Yorumunuz blokzincire başarıyla eklendi!");
+                commentTextInput.value = "";
+                loadComments(); // Listeyi güncelle
+            } catch (error) {
+                console.error(error);
+                alert("Yorum gönderilirken bir hata oluştu.");
+            } finally {
+                submitCommentButton.innerText = "Yorumu Gönder";
+                submitCommentButton.disabled = false;
+            }
+        }
+
+        // Tüm Yorumları Getirme ve Arayüze Ekleme
+        async function loadComments() {
+            if (!contract) return;
+            try {
+                commentsList.innerHTML = "<p>Yorumlar yükleniyor...</p>";
+                const allComments = await contract.tumYorumlariGetir();
+                
+                if (allComments.length === 0) {
+                    commentsList.innerHTML = '<p class="no-comment">Henüz yorum yapılmamış.</p>';
+                    return;
+                }
+
+                commentsList.innerHTML = ""; // Temizle
+                
+                // Ters döngü ile en güncel yorumu en üstte gösteriyoruz
+                for (let i = allComments.length - 1; i >= 0; i--) {
+                    const comment = allComments[i];
+                    
+                    // Unix zaman damgasını okunabilir tarihe çevirme
+                    const date = new Date(Number(comment.zaman) * 1000).toLocaleString("tr-TR");
+                    
+                    const commentDiv = document.createElement("div");
+                    commentDiv.classList.add("comment-item");
+                    commentDiv.innerHTML = `
+                        <div class="comment-header">
+                            <span class="commenter">${comment.yorumcu.substring(0,6)}...${comment.yorumcu.substring(38)}</span>
+                            <span class="comment-time">${date}</span>
+                        </div>
+                        <p class="comment-body">${comment.metin}</p>
+                    `;
+                    commentsList.appendChild(commentDiv);
+                }
+            } catch (error) {
+                console.error(error);
+                commentsList.innerHTML = "<p>Yorumlar listelenirken bir hata oluştu.</p>";
+            }
+        }
+
+        // Event Listeners (Buton Tetikleyicileri)
+        connectButton.addEventListener("click", connectWallet);
+        submitGradeButton.addEventListener("click", enterGrade);
+        searchGradeButton.addEventListener("click", queryGrade);
+        submitCommentButton.addEventListener("click", postComment);
+        refreshCommentsButton.addEventListener("click", loadComments);
+    </script>
+</body>
+</html>

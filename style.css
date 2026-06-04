@@ -1,0 +1,241 @@
+/* Genel Ayarlar ve Font Tanımları */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    background-color: #f4f6f9;
+    color: #333;
+    line-height: 1.6;
+    padding-bottom: 40px;
+}
+
+/* Header Tasarımı */
+header {
+    background-color: #1e293b;
+    color: #ffffff;
+    padding: 20px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    text-align: center;
+}
+
+.header-container {
+    max-width: 1000px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.wallet-status {
+    font-size: 0.9rem;
+    margin-top: 10px;
+    color: #cbd5e1;
+}
+
+/* Grid & Layout Yapısı */
+.main-container {
+    max-width: 1000px;
+    margin: 30px auto;
+    padding: 0 15px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+}
+
+@media (max-width: 768px) {
+    .main-container {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Bölüm ve Panel Kartları */
+.panel-section {
+    background-color: #ffffff;
+    border-radius: 10px;
+    padding: 25px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.admin-panel {
+    border-top: 5px solid #ef4444; /* Yöneticiye kırmızı/turuncu ton vurgusu */
+}
+
+.public-panel {
+    border-top: 5px solid #10b981; /* Kullanıcı paneline yeşil ton vurgusu */
+}
+
+h2 {
+    font-size: 1.4rem;
+    margin-bottom: 5px;
+    color: #1e293b;
+}
+
+h3 {
+    font-size: 1.1rem;
+    margin-bottom: 12px;
+    color: #475569;
+}
+
+.section-desc {
+    font-size: 0.85rem;
+    color: #64748b;
+    margin-bottom: 20px;
+}
+
+.sub-block {
+    margin-bottom: 25px;
+}
+
+.divider {
+    border: 0;
+    height: 1px;
+    background-color: #e2e8f0;
+    margin: 20px 0;
+}
+
+/* Form ve Input Elemanları */
+.form-group {
+    margin-bottom: 15px;
+}
+
+label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+input[type="text"],
+input[type="number"],
+textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    transition: border-color 0.2s;
+}
+
+input:focus, textarea:focus {
+    outline: none;
+    border-color: #3b82f6;
+}
+
+.search-box {
+    display: flex;
+    gap: 10px;
+}
+
+/* Buton Tasarımları */
+button {
+    cursor: pointer;
+    font-weight: 600;
+    border: none;
+    border-radius: 6px;
+    transition: background-color 0.2s, opacity 0.2s;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#connectButton {
+    background-color: #3b82f6;
+    color: white;
+    padding: 10px 18px;
+}
+
+#connectButton:hover:not(:disabled) {
+    background-color: #2563eb;
+}
+
+.btn-primary {
+    background-color: #1e293b;
+    color: white;
+    width: 100%;
+    padding: 12px;
+    font-size: 1rem;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background-color: #0f172a;
+}
+
+.btn-secondary {
+    background-color: #e2e8f0;
+    color: #334155;
+    padding: 10px 16px;
+}
+
+.btn-secondary:hover:not(:disabled) {
+    background-color: #cbd5e1;
+}
+
+/* Çıktı ve Sonuç Alanları */
+.result-box {
+    margin-top: 10px;
+    padding: 12px;
+    background-color: #f8fafc;
+    border-left: 4px solid #3b82f6;
+    font-weight: 600;
+    border-radius: 0 6px 6px 0;
+}
+
+/* Yorum Listesi Altyapısı */
+.comments-list {
+    margin-top: 15px;
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 10px;
+    background-color: #f8fafc;
+}
+
+.comment-item {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 10px;
+}
+
+.comment-item:last-child {
+    margin-bottom: 0;
+}
+
+.comment-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    margin-bottom: 5px;
+}
+
+.commenter {
+    color: #3b82f6;
+    font-weight: 600;
+}
+
+.comment-time {
+    color: #94a3b8;
+}
+
+.comment-body {
+    font-size: 0.9rem;
+    color: #334155;
+    word-break: break-word;
+}
+
+.no-comment {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 0.9rem;
+    padding: 20px 0;
+}
